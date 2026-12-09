@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#4a0d1a">
+<title>Raja Rani Chor Police</title>
+<meta name="description" content="Raja Rani Chor Police: the Indian chit game for 4 to 6 players. Share a link, friends join, no sign-up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Yatra+One&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a noisy family game night, royal court pretend-play, playful but clear.
+   IDEA: folded paper chits dealt on a maroon durbar carpet, painted backs.
+   PICTURE: your own chit, large, flipping between its painting and its role photo.
+   COLOUR and TYPE: maroon carpet, gold trim, paper chits; Yatra One titles + Baloo 2.
+   LAYOUT: title bar, status, the big chit, the action button, players grid with scores. */
+:root{color-scheme:dark;--bg:#4a0d1a;--bg2:#6b1426;--gold:#f2b632;--paper:#fff6e0;--ink:#3a0a14;--txt:#fff3df;--mut:#f0c9b8;--ok:#2fae5f;--bad:#e2463a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--txt);font:17px/1.45 "Baloo 2",system-ui,sans-serif;overflow-x:clip;background:radial-gradient(110% 70% at 50% 0%,var(--bg2),var(--bg) 70%),var(--bg);background-attachment:fixed}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:46px;padding:8px 18px;color:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.ttl{font-family:"Yatra One","Baloo 2",serif;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:8px;padding:10px max(3vw,12px);max-width:640px;margin:0 auto;border-bottom:2px dashed rgba(242,182,50,.35)}
+header h1{margin:0;font-size:24px;line-height:1.05;color:var(--gold)}
+header h1 small{display:block;font-family:"Baloo 2";font-size:13px;color:var(--mut)}
+#roomTag{margin-left:auto;font-size:14px;color:var(--mut);text-align:right;line-height:1.15}
+#roomTag b{color:var(--txt);font-size:17px;letter-spacing:2px;display:block}
+#roomTag .live{color:var(--ok)}#roomTag .lost{color:var(--bad)}
+.ghost{background:rgba(255,255,255,.1);font-size:15px;padding:6px 12px;min-height:42px}
+</style>
+<header>
+  <h1 class="ttl">राजा रानी चोर पुलिस<small>Raja Rani Chor Police</small></h1>
+  <div id="roomTag"></div>
+  <button class="ghost" id="muteBtn" aria-label="Sound on">🔊</button>
+  <button class="ghost" id="menuBtn">Menu</button>
+</header>
+
+<style>
+main{max-width:640px;margin:0 auto;padding:14px max(3vw,12px) 30px}
+#status{text-align:center;margin-bottom:10px}
+#status h2{margin:0;font-size:clamp(26px,7vw,36px);line-height:1.1;color:var(--gold)}
+#status p{margin:4px 0 0;color:var(--mut);font-size:16px}
+.stage{display:flex;justify-content:center;perspective:1000px;margin:8px 0 14px}
+.chit{position:relative;width:min(62vw,250px);aspect-ratio:3/4.3;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,1.3,.5,1);cursor:pointer;background:none;padding:0;border-radius:18px}
+.chit.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;box-shadow:0 14px 30px rgba(0,0,0,.45);overflow:hidden;border:5px solid var(--gold)}
+.back{background:#7e1a2e center/cover no-repeat;justify-content:flex-end}
+.back span{background:linear-gradient(transparent,rgba(30,4,10,.85));color:#fff;font-size:14px;font-weight:700;padding:22px 8px 8px;text-align:center}
+.front{transform:rotateY(180deg);background:var(--paper);color:var(--ink)}
+.front img{flex:1;min-height:0;width:100%;object-fit:cover;object-position:50% 15%;display:block}
+.front .cap{padding:6px 8px 8px;text-align:center;border-top:4px solid var(--gold);line-height:1.05}
+.front .hi{font-family:"Yatra One";font-size:30px}
+.front .en{font-size:15px;font-weight:700}
+.front .pt{font-size:13px;color:#8a5a2b}
+.act{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:18px}
+.pri{background:var(--gold);color:var(--ink);font-weight:800;font-size:19px;min-height:54px;padding:10px 26px;box-shadow:0 5px 0 #a87710}
+.pri:active{transform:translateY(3px);box-shadow:0 2px 0 #a87710}
+.sec{background:rgba(255,255,255,.12);font-weight:700}
+.note{width:100%;text-align:center;margin:0;color:var(--mut);font-size:15px}
+.seg{display:flex;gap:6px;width:100%;max-width:320px}.seg button{flex:1;background:rgba(255,255,255,.12);font-weight:700}.seg button.on{background:var(--gold);color:var(--ink)}
+.share{width:100%;background:rgba(255,246,224,.08);border:2px dashed rgba(242,182,50,.5);border-radius:16px;padding:12px;text-align:center}
+.share code{display:block;font-size:14px;color:var(--txt);word-break:break-all;margin:4px 0 8px}
+.share .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.wa{display:inline-flex;align-items:center;min-height:46px;padding:8px 18px;border-radius:14px;background:#25d366;color:#08331a;font-weight:800;text-decoration:none}
+</style>
+<main>
+  <section id="status" aria-live="polite"><h2 class="ttl" id="sTitle">Welcome</h2><p id="sSub"></p></section>
+  <div class="stage" id="stage"></div>
+  <div class="act" id="act"></div>
+
+<style>
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pc{position:relative;background:rgba(255,246,224,.08);border:2px solid rgba(242,182,50,.25);border-radius:16px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:76px;font-size:16px}
+.pc .n{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .s{font-size:22px;font-weight:800;color:var(--gold);line-height:1.1}
+.pc .r{font-size:14px;color:var(--mut)}
+.pc .d{position:absolute;right:10px;top:8px;font-weight:800;font-size:15px}
+.pc.pol{border-color:#5aa0ff;background:rgba(60,120,230,.18)}
+.pc.pick{border-color:var(--gold);background:rgba(242,182,50,.18);animation:pk 1s ease-in-out infinite alternate}
+.pc.me{border-style:dashed}
+.pc.caught{border-color:var(--ok)}.pc.wrong{border-color:var(--bad)}
+.pc.lead::after{content:"👑";position:absolute;right:8px;bottom:6px;font-size:18px}
+.pc.away{opacity:.55}
+@keyframes pk{to{transform:translateY(-3px)}}
+.rules{margin-top:22px;font-size:15px;color:var(--mut);border-top:2px dashed rgba(242,182,50,.3);padding-top:12px}
+.rules b{color:var(--txt)}
+</style>
+  <section class="plist" id="plist" aria-label="Players"></section>
+  <details class="rules"><summary><b>How to play</b></summary>
+    <p>Everyone gets a secret chit. Only the <b>Police</b> is revealed. The Police must catch the <b>Chor</b> from all the other players. Catch him and everyone keeps their points; miss and the Police and Chor swap points. Points: Raja 1000, Rani 900, Mantri 800 (5+ players), Senapati 700 (6 players), Police 500, Chor 0. Highest total after the last round wins.</p>
+    <p>Online: the person who creates the room hosts it. Keep that phone's screen on with this page open until the game ends.</p>
+  </details>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(40,5,14,.85);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.ov.show{display:flex}
+.card{background:var(--paper);color:var(--ink);border-radius:22px;padding:22px;width:100%;max-width:420px;max-height:92vh;overflow:auto;border:4px solid var(--gold);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.card h3{margin:0 0 4px;font-size:28px;line-height:1.1}
+.card p{margin:0 0 12px;font-size:15px;color:#6e4a3a}
+.card label{display:block;font-weight:700;font-size:15px;margin:10px 0 4px}
+.card input{width:100%;font:inherit;font-size:17px;padding:10px 12px;border-radius:12px;border:2px solid #e5cfa8;background:#fff;color:var(--ink)}
+.big{width:100%;margin-top:10px;font-weight:800;font-size:18px;color:#fff;background:var(--bg2)}
+.gold{background:var(--gold);color:var(--ink)}
+.sep{display:flex;align-items:center;gap:10px;color:#9a7a5a;font-size:14px;margin:18px 0 2px}.sep::before,.sep::after{content:"";flex:1;height:2px;background:#ecd9b8}
+#err{color:var(--bad);font-size:14px;margin-top:8px;min-height:20px}
+.names{display:grid;gap:8px}.names div{display:flex;gap:6px}.names button{background:#ecd9b8;color:var(--ink);min-width:46px;padding:0}
+.card .seg button{background:#ecd9b8;color:var(--ink)}.card .seg button.on{background:var(--ink);color:var(--gold)}
+.rank{list-style:none;padding:0;margin:8px 0;font-size:19px}
+.rank li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #e5cfa8}
+#vidOv{background:#000;flex-direction:column;gap:12px;padding:0}
+#vidOv video{width:100%;max-height:80vh;display:none;background:#000}
+#vidOv video.on{display:block}
+#vidOv .vbtns{display:flex;gap:10px}
+#vidOv .vbtns button{background:var(--gold);color:var(--ink);font-weight:800;display:none}
+#vidCap{color:#fff;font-size:22px;font-weight:800;text-align:center;padding:0 16px}
+</style>
+<div class="ov show" id="startOv" role="dialog" aria-modal="true" aria-labelledby="stT">
+  <div class="card">
+    <h3 class="ttl" id="stT">Draw your chits</h3>
+    <p id="stP">4 to 6 players. Only the Police is revealed. Catch the Chor.</p>
+    <label for="nameIn">Your name</label>
+    <input id="nameIn" maxlength="16" autocomplete="nickname" placeholder="e.g. Ashutosh">
+    <div id="joinBox" style="display:none"><button class="big gold" id="joinBtn">Join the room</button></div>
+    <div id="mainBox">
+      <div class="sep">Online, each on their own phone</div>
+      <button class="big" id="createBtn">Create a room and share the link</button>
+      <div class="sep">On one phone (pass it around)</div>
+      <button class="big gold" id="localBtn">Set up players</button>
+    </div>
+    <div id="err" role="alert"></div>
+  </div>
+</div>
+<div class="ov" id="localOv" role="dialog" aria-modal="true" aria-labelledby="lcT">
+  <div class="card">
+    <h3 class="ttl" id="lcT">Who's playing?</h3>
+    <div class="names" id="names"></div>
+    <button id="addName" style="margin-top:8px;background:#ecd9b8;color:var(--ink);width:100%;font-weight:700">+ Add player</button>
+    <label>Rounds</label><div class="seg" id="lRounds"></div>
+    <button class="big" id="lStart">Start</button>
+    <button class="big gold" id="lBack">Back</button>
+  </div>
+</div>
+<div class="ov" id="peekOv" role="dialog" aria-modal="true" aria-labelledby="pkT">
+  <div class="card" style="text-align:center">
+    <h3 class="ttl" id="pkT"></h3><p>Only this player should look. Tap the chit to flip it.</p>
+    <div class="stage" id="peekStage"></div>
+    <button class="big" id="peekHide">Done, pass the phone</button>
+  </div>
+</div>
+<div class="ov" id="winOv" role="dialog" aria-modal="true" aria-labelledby="wnT">
+  <div class="card">
+    <h3 class="ttl" id="wnT">Final scores</h3>
+    <ol class="rank" id="rank"></ol>
+    <button class="big" id="againBtn">Play again</button>
+    <p id="againWait" style="display:none;text-align:center;margin:10px 0 0">Waiting for the host to start again…</p>
+    <button class="big gold" id="homeBtn">Back to menu</button>
+  </div>
+</div>
+<div class="ov" id="vidOv" role="dialog" aria-modal="true" aria-label="Video">
+  <div id="vidCap"></div>
+  <video id="vChor" src="chor-caught.mp4" playsinline preload="auto"></video>
+  <video id="vPolice" src="police-wrong.mp4" playsinline preload="auto"></video>
+  <div class="vbtns"><button id="vidSound">🔊 Tap for sound</button><button id="vidPlay">▶ Play</button><button id="vidClose">Close</button></div>
+</div>
+
+<script src="peerjs.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const ROLE={raja:{en:'Raja',hi:'राजा',pts:1000},rani:{en:'Rani',hi:'रानी',pts:900},mantri:{en:'Mantri',hi:'मंत्री',pts:800},senapati:{en:'Senapati',hi:'सेनापति',pts:700},police:{en:'Police',hi:'पुलिस',pts:500},chor:{en:'Chor',hi:'चोर',pts:0}};
+const setFor=n=>n===4?['raja','rani','police','chor']:n===5?['raja','rani','mantri','police','chor']:['raja','rani','mantri','senapati','police','chor'];
+const PREFIX='praexcel-rrcs-v1-';
+function chitHTML(role,back,flipped,hint){const b=Number.isInteger(back)&&back>=0&&back<6?back:0;
+  return`<button class="chit${flipped?' flip':''}" aria-label="Chit, tap to flip"><div class="face back" style="background-image:url(b${b+1}.jpg)"><span>${hint||'Tap to flip'}</span></div><div class="face front">${ROLE[role]?`<img src="${role}.jpg" alt="${ROLE[role].en}"><div class="cap"><div class="hi">${ROLE[role].hi}</div><div class="en">${ROLE[role].en}</div><div class="pt">${ROLE[role].pts} points</div></div>`:''}</div></button>`}
+
+/* ---------- sound ---------- */
+let ac=null,muted=false;try{muted=localStorage.getItem('rrcs-mute')==='1'}catch(e){}
+function unlock(){try{if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+document.addEventListener('pointerdown',unlock,true);
+function tone(f,t,d,type,v,f2){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v||.18,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}
+function noise(t,d,v,freq){const b=ac.createBuffer(1,Math.ceil(ac.sampleRate*d),ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=freq||1800;g.gain.setValueAtTime(v||.3,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(g).connect(ac.destination);s.start(t)}
+const SFX={
+ pop:t=>tone(520,t,.14,'sine',.2,980),
+ flip:t=>{noise(t,.13,.35,2400);tone(320,t+.02,.09,'triangle',.08,620)},
+ deal:t=>{for(let i=0;i<5;i++)noise(t+i*.09,.08,.3,2000+i*200)},
+ siren:t=>{for(let i=0;i<4;i++)tone(i%2?620:880,t+.5+i*.28,.27,'square',.07)},
+ drum:t=>{for(let i=0;i<14;i++)noise(t+i*.045,.05,.12+i*.02,180)},
+ right:t=>{[659,784,988,1319].forEach((f,i)=>tone(f,t+i*.08,.25,'triangle',.18))},
+ wrong:t=>{tone(392,t,.32,'sawtooth',.12,330);tone(330,t+.34,.5,'sawtooth',.12,196)},
+ win:t=>{[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,t+i*.14,i===5?.7:.18,'square',.08));tone(262,t,1.2,'triangle',.08)}};
+function play(n,delay){if(muted||!ac||ac.state!=='running')return;try{SFX[n](ac.currentTime+(delay||0))}catch(e){}}
+function muteUI(){$('muteBtn').textContent=muted?'🔇':'🔊';$('muteBtn').setAttribute('aria-label',muted?'Sound off':'Sound on')}
+$('muteBtn').onclick=()=>{muted=!muted;try{localStorage.setItem('rrcs-mute',muted?'1':'0')}catch(e){}muteUI();play('pop')};muteUI();
+
+/* ---------- identity ---------- */
+let cid='';try{cid=localStorage.getItem('rrcs-cid')||''}catch(e){}
+if(!cid){cid=Math.random().toString(36).slice(2,12);try{localStorage.setItem('rrcs-cid',cid)}catch(e){}}
+try{$('nameIn').value=localStorage.getItem('rrcs-name')||''}catch(e){}
+function getName(){const v=$('nameIn').value.trim().slice(0,16);try{localStorage.setItem('rrcs-name',v)}catch(e){}return v}
+let wake=null;async function keepAwake(){try{if(navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mode&&mode!=='local')keepAwake()});
+
+/* ---------- game engine (runs on the host phone, or this phone in one-phone mode) ---------- */
+const fresh=()=>({phase:'lobby',players:[],rounds:10,round:0,roles:[],backs:[],scores:[],last:[],guess:-1,ok:false,vidDone:false});
+let mode=null,S=null,V=null,code='',vt=0;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function deal(){const n=S.players.length;S.roles=shuffle(setFor(n).slice());S.backs=shuffle([0,1,2,3,4,5]).slice(0,n);
+  S.round++;S.phase=mode==='local'?'peek':'guess';S.guess=-1;S.last=[];S.ok=false;S.vidDone=false}
+function startGame(){if(S.players.length<4)return false;S.scores=S.players.map(()=>0);S.round=0;deal();return true}
+function vidOwnerOf(s){return s.phase==='result'?(s.ok?s.roles.indexOf('chor'):s.roles.indexOf('police')):-1}
+function handle(actor,m){
+  if(!S||!m||typeof m.t!=='string')return;const L=mode==='local',pol=S.roles.indexOf('police');let ch=false;
+  if(m.t==='start'&&(L||actor===0)&&S.phase==='lobby')ch=startGame();
+  else if(m.t==='rounds'&&(L||actor===0)&&S.phase==='lobby'&&[5,10,15].includes(m.n)){S.rounds=m.n;ch=true}
+  else if(m.t==='catch'&&L&&S.phase==='peek'){S.phase='guess';ch=true}
+  else if(m.t==='guess'&&S.phase==='guess'&&(L||actor===pol)&&Number.isInteger(m.i)&&m.i!==pol&&S.players[m.i]){
+    const c=S.roles.indexOf('chor');S.guess=m.i;S.ok=m.i===c;S.last=S.roles.map(r=>ROLE[r].pts);if(!S.ok){S.last[pol]=0;S.last[c]=ROLE.police.pts}
+    S.scores=S.scores.map((v,k)=>v+S.last[k]);S.phase='result';S.vidDone=false;ch=true;
+    clearTimeout(vt);vt=setTimeout(()=>{if(S.phase==='result'&&!S.vidDone){S.vidDone=true;changed()}},30000);
+    if(!L){const o=S.players[vidOwnerOf(S)];if(o&&o.away)S.vidDone=true}}
+  else if(m.t==='vidDone'&&S.phase==='result'&&(L||actor===vidOwnerOf(S))){S.vidDone=true;ch=true}
+  else if(m.t==='next'&&S.phase==='result'&&S.vidDone&&(L||actor>=0)){if(S.round>=S.rounds)S.phase='over';else deal();ch=true}
+  else if(m.t==='again'&&S.phase==='over'&&(L||actor===0))ch=startGame();
+  if(ch)changed();
+}
+function view(s,i,full){const pol=s.roles.indexOf('police'),live=s.phase!=='lobby',open=s.phase==='result'||s.phase==='over';
+  return{phase:s.phase,players:s.players.map(p=>({name:p.name,away:!!p.away})),rounds:s.rounds,round:s.round,scores:s.scores.slice(),last:s.last.slice(),
+    guess:s.guess,ok:s.ok,vidDone:s.vidDone,pol:live?pol:-1,vidOwner:vidOwnerOf(s),me:i,
+    roles:live?s.roles.map((r,k)=>(full||open||k===i||k===pol)?r:null):[],backs:live?s.backs.map((b,k)=>(full||k===i)?b:null):[]}}
+function changed(){if(mode==='host')broadcast();else if(mode==='local'){try{localStorage.setItem('rrcs-local',JSON.stringify(S))}catch(e){}setV(view(S,-1,true))}}
+function act(m){if(mode==='client'){if(hostConn&&hostConn.open)hostConn.send(m)}else handle(0,m)}
+
+/* ---------- host (creates the room) ---------- */
+let peer=null,conns=new Map(),hostConn=null,tries=0;
+function newCode(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';return Array.from({length:5},()=>L[Math.floor(Math.random()*L.length)]).join('')}
+function shareURL(){return location.href.split('#')[0]+'#'+code}
+function teardown(){try{if(peer)peer.destroy()}catch(e){}peer=null;conns=new Map();hostConn=null;clearTimeout(vt);tries=0}
+function createRoom(){
+  const nm=getName();if(!nm){$('err').textContent='Type your name first so friends know who you are.';return}
+  if(!window.Peer){$('err').textContent='Could not load the connection library. Check your internet and reload.';return}
+  teardown();code=newCode();$('err').textContent='Creating room…';keepAwake();
+  peer=new Peer(PREFIX+code.toLowerCase(),Object.assign({debug:0},window.PEER_OPTS||{}));
+  peer.on('open',()=>{mode='host';S=fresh();S.players=[{cid,name:nm}];history.replaceState(null,'','#'+code);$('err').textContent='';closeStart();setTag('live');broadcast()});
+  peer.on('connection',conn=>{conn.on('data',d=>hostData(conn,d));conn.on('close',()=>hostClose(conn));conn.on('error',()=>hostClose(conn))});
+  peer.on('disconnected',()=>{setTag('lost');setTimeout(()=>{try{peer&&!peer.destroyed&&peer.reconnect()}catch(e){}},1500)});
+  peer.on('error',e=>{if(e.type==='unavailable-id'&&mode!=='host'){createRoom();return}
+    if(mode!=='host')$('err').textContent='Could not create the room ('+e.type+'). Check your internet and try again.'});
+}
+function hostData(conn,d){if(!d||typeof d!=='object')return;
+  if(d.t==='hello'){const c=String(d.cid||'').slice(0,24),name=String(d.name||'').trim().slice(0,16)||'Player';if(!c)return;
+    conns.set(conn,{cid:c});let i=S.players.findIndex(p=>p.cid===c);
+    if(i>=0){S.players[i].name=S.phase==='lobby'?name:S.players[i].name;S.players[i].away=false}
+    else if(S.phase==='lobby'&&S.players.length<6)S.players.push({cid:c,name});
+    broadcast();return}
+  const e=conns.get(conn);if(!e)return;handle(S.players.findIndex(p=>p.cid===e.cid),d)}
+function hostClose(conn){const e=conns.get(conn);if(!e)return;conns.delete(conn);
+  if([...conns.values()].some(x=>x.cid===e.cid))return;const i=S.players.findIndex(p=>p.cid===e.cid);if(i<0)return;
+  if(S.phase==='lobby')S.players.splice(i,1);else{S.players[i].away=true;if(S.phase==='result'&&i===vidOwnerOf(S))S.vidDone=true}
+  broadcast()}
+function broadcast(){for(const[conn,e]of conns){if(conn.open){try{conn.send({t:'v',v:view(S,S.players.findIndex(p=>p.cid===e.cid),false)})}catch(x){}}}setV(view(S,0,false))}
+
+/* ---------- client (joins with the link) ---------- */
+function joinRoom(c){
+  const nm=getName();if(!nm){$('err').textContent='Type your name first.';$('nameIn').focus();return}
+  if(!window.Peer){$('err').textContent='Could not load the connection library. Check your internet and reload.';return}
+  teardown();code=c;mode='client';V=null;$('err').textContent='Joining room '+c+'…';keepAwake();
+  peer=new Peer(Object.assign({debug:0},window.PEER_OPTS||{}));
+  peer.on('open',connect);
+  peer.on('disconnected',()=>{try{peer&&!peer.destroyed&&peer.reconnect()}catch(e){}});
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){if(V)retry();else{$('err').textContent='Room '+code+' was not found. The host may have closed the game. Ask them for a new link.';mode=null;openStart()}}
+    else if(!V)$('err').textContent='Connection problem ('+e.type+'). Check your internet and try again.'});
+}
+function connect(){if(!peer||peer.destroyed)return;hostConn=peer.connect(PREFIX+code.toLowerCase(),{reliable:true});
+  hostConn.on('open',()=>{tries=0;hostConn.send({t:'hello',cid,name:getName()});setTag('live')});
+  hostConn.on('data',d=>{if(d&&d.t==='v'&&validV(d.v)){if(!V){$('err').textContent='';closeStart()}setV(d.v)}});
+  hostConn.on('close',()=>{if(mode==='client')retry()})}
+function retry(){setTag('lost');if(++tries>12){$('sSub').textContent='Lost connection to the host. Tap Menu, then open the room link again.';return}setTimeout(connect,2500)}
+function validV(v){try{if(!v||!['lobby','peek','guess','result','over'].includes(v.phase)||!Array.isArray(v.players)||v.players.length>6)return false;
+  v.players=v.players.map(p=>({name:String(p&&p.name||'Player').slice(0,16),away:!!(p&&p.away)}));const n=v.players.length;
+  if(v.phase!=='lobby'){if(!Array.isArray(v.roles)||v.roles.length!==n||v.roles.some(r=>r!==null&&!ROLE[r]))return false;
+    if(!Array.isArray(v.backs)||v.backs.length!==n||v.backs.some(b=>b!==null&&!(Number.isInteger(b)&&b>=0&&b<6)))return false;
+    if(!Array.isArray(v.scores)||v.scores.length!==n||v.scores.some(s=>typeof s!=='number'))return false}
+  if(v.phase==='result'&&(!Array.isArray(v.last)||!v.players[v.guess]))return false;
+  return Number.isInteger(v.me)&&Number.isInteger(v.round)&&Number.isInteger(v.rounds)}catch(e){return false}}
+function setTag(s){if(mode==='local'||!code){$('roomTag').textContent='';return}$('roomTag').innerHTML='Room<b></b><span></span>';$('roomTag').querySelector('b').textContent=code;
+  const sp=$('roomTag').querySelector('span');sp.className=s==='live'?'live':'lost';sp.textContent=s==='live'?(mode==='host'?'● hosting':'● connected'):'● reconnecting'}
+
+/* ---------- view, sounds, video ---------- */
+let peeked=false,lastRound=-1,vidRound=-1;
+function setV(nv){sounds(V,nv);V=nv;render()}
+const nameOf=i=>V.players[i]?.name||'Someone';
+function myVideo(v){if(v.phase!=='result')return null;if(mode==='local')return v.ok?'chor':'police';return v.vidOwner===v.me&&v.me>=0?(v.ok?'chor':'police'):null}
+function sounds(a,b){if(!b)return;const ap=a?a.phase:'',ar=a?a.round:-1,an=a?a.players.length:0;
+  if(b.phase==='lobby'&&b.players.length>an)play('pop');
+  if((b.phase==='peek'||b.phase==='guess')&&ar!==b.round){play('deal');play('siren')}
+  if(b.phase==='result'&&ap!=='result'){play('drum');if(!myVideo(b))play(b.ok?'right':'wrong',.7)}
+  if(b.phase==='over'&&ap!=='over')play('win')}
+function runVideo(){
+  if(V.phase!=='result'||vidRound===V.round)return;vidRound=V.round;const which=myVideo(V);if(!which)return;
+  setTimeout(()=>{const v=which==='chor'?$('vChor'):$('vPolice'),o=which==='chor'?$('vPolice'):$('vChor');
+    o.classList.remove('on');o.pause();v.classList.add('on');
+    $('vidCap').textContent=which==='chor'?(mode==='local'?nameOf(V.roles.indexOf('chor'))+' got caught! 😭':'You got caught! 😭'):(mode==='local'?nameOf(V.pol)+' caught the wrong person! 🙀':'Wrong person, Police! 🙀');
+    ['vidSound','vidPlay','vidClose'].forEach(id=>$(id).style.display='none');$('vidOv').classList.add('show');v.currentTime=0;v.muted=false;
+    v.play().catch(()=>{v.muted=true;$('vidSound').style.display='block';v.play().catch(()=>{$('vidPlay').style.display='block';$('vidClose').style.display='block'})})},900)}
+function endVideo(){['vChor','vPolice'].forEach(id=>{$(id).pause();$(id).classList.remove('on')});$('vidOv').classList.remove('show');if(V&&V.phase==='result'&&!V.vidDone)act({t:'vidDone'})}
+['vChor','vPolice'].forEach(id=>{$(id).addEventListener('ended',endVideo);$(id).addEventListener('error',()=>{if($(id).classList.contains('on'))$('vidClose').style.display='block'})});
+$('vidSound').onclick=()=>{const v=document.querySelector('#vidOv video.on');if(v){v.muted=false;v.play().catch(()=>{})}$('vidSound').style.display='none'};
+$('vidPlay').onclick=()=>{const v=document.querySelector('#vidOv video.on');if(v){v.muted=false;v.play().then(()=>{$('vidPlay').style.display='none';$('vidClose').style.display='none'},()=>{})}};
+$('vidClose').onclick=endVideo;
+
+/* ---------- render ---------- */
+function btn(txt,cls,fn){const b=document.createElement('button');b.className=cls;b.textContent=txt;b.onclick=fn;return b}
+function note(t){const p=document.createElement('p');p.className='note';p.textContent=t;return p}
+function render(){
+  const T=$('sTitle'),Sb=$('sSub'),stage=$('stage'),box=$('act');box.innerHTML='';stage.innerHTML='';
+  if(!V){T.textContent='Welcome';Sb.textContent='';$('plist').innerHTML='';return}
+  const me=V.me,L=mode==='local',isHost=mode==='host',inGame=L||me>=0;
+  if(V.round!==lastRound){peeked=false;lastRound=V.round}
+  if(V.phase==='lobby'){
+    T.textContent='Waiting for players';Sb.textContent=`${V.players.length} of 6 joined · need at least 4 to start.`;
+    if(isHost){
+      const sh=document.createElement('div');sh.className='share';sh.innerHTML='<b>Send this link to your friends</b><code></code><div class="row"></div>';
+      sh.querySelector('code').textContent=shareURL();const row=sh.querySelector('.row');
+      const msg='Join my Raja Rani Chor Police game! Tap to play: '+shareURL();
+      const wa=document.createElement('a');wa.className='wa';wa.href='https://wa.me/?text='+encodeURIComponent(msg);wa.target='_blank';wa.rel='noopener';wa.textContent='Send on WhatsApp';row.append(wa);
+      const cp=btn('Copy link','sec',()=>{const done=()=>cp.textContent='Copied!';if(navigator.clipboard)navigator.clipboard.writeText(shareURL()).then(done,()=>{});});row.append(cp);
+      if(navigator.share)row.append(btn('Share…','sec',()=>navigator.share({title:'Raja Rani Chor Police',text:msg,url:shareURL()}).catch(()=>{})));
+      box.append(sh);
+      const seg=document.createElement('div');seg.className='seg';[5,10,15].forEach(n=>seg.append(btn(n+' rounds',V.rounds===n?'on':'',()=>act({t:'rounds',n}))));box.append(seg);
+      const st=btn('▶ Start game','pri',()=>act({t:'start'}));st.disabled=V.players.length<4;box.append(st);
+    }else{box.append(note(`${nameOf(0)} will start the game when everyone is in. ${V.rounds} rounds.`))}
+  }else if(V.phase==='over'){T.textContent='Game over';Sb.textContent='';showWin()}
+  else{
+    const p=V.pol;
+    if(V.phase==='peek'){T.textContent=`${nameOf(p)} is the Police!`;Sb.textContent=`Round ${V.round} of ${V.rounds} · Pass the phone. Each player taps their name to see their chit.`}
+    else if(V.phase==='guess'){T.textContent=(!L&&me===p)?'You are the Police!':`${nameOf(p)} is the Police!`;
+      Sb.textContent=`Round ${V.round} of ${V.rounds} · `+((L||me===p)?'Police, tap who you think is the Chor.':`Waiting for ${nameOf(p)} to catch the Chor…`)}
+    else{const c=V.roles.indexOf('chor');T.textContent=V.ok?'Chor pakda gaya!':'Chor bach gaya!';
+      Sb.textContent=V.ok?`${nameOf(p)} caught ${nameOf(c)}! Everyone keeps their points.`:`${nameOf(V.guess)} was the ${ROLE[V.roles[V.guess]].en}. The Chor was ${nameOf(c)}, so Police and Chor swap points.`}
+    if(!L&&me>=0){stage.innerHTML=chitHTML(V.roles[me],V.backs[me],peeked);const ch=stage.firstChild;ch.onclick=()=>{peeked=!peeked;play('flip');ch.classList.toggle('flip',peeked)}}
+    else if(!L)Sb.textContent+=' (You are watching.)';
+    else if(V.phase==='peek'){stage.innerHTML=chitHTML(null,(V.round*7)%6,false,'Tap your name below');stage.firstChild.tabIndex=-1;stage.firstChild.style.cursor='default'}
+    runVideo();
+    if(V.phase==='peek')box.append(btn('Everyone has seen: start catching','pri',()=>act({t:'catch'})));
+    if(V.phase==='result'&&inGame){const b=btn(V.round>=V.rounds?'See final scores':'Next round','pri',()=>act({t:'next'}));b.disabled=!V.vidDone;box.append(b);
+      if(!V.vidDone)box.append(note(!L&&!myVideo(V)?`Waiting for ${nameOf(V.vidOwner)}'s video to finish…`:'Waiting for the video to finish…'))}
+  }
+  renderPlayers();if(V.phase!=='over')$('winOv').classList.remove('show');
+}
+function renderPlayers(){
+  const box=$('plist');box.innerHTML='';const me=V.me,L=mode==='local',pol=V.pol;
+  const top=V.scores.length?Math.max(...V.scores):0,canPick=V.phase==='guess'&&(L||me===pol);
+  V.players.forEach((p,i)=>{const b=document.createElement('button');b.className='pc';
+    b.innerHTML='<span class="n"></span><span class="s"></span><span class="r"></span><span class="d"></span>';
+    b.querySelector('.n').textContent=p.name+(i===me?' (you)':'')+(i===0&&!L&&V.phase==='lobby'?' · host':'');
+    b.querySelector('.s').textContent=V.phase==='lobby'?'':(V.scores[i]||0).toLocaleString('en-IN');
+    let r='';
+    if(V.phase==='lobby')r='Joined ✓';
+    else if(V.phase!=='over'&&i===pol){r='Police 🚓';b.classList.add('pol')}
+    else if(V.phase==='result')r=ROLE[V.roles[i]].en;
+    else if(V.phase==='peek')r='Tap to see your chit';
+    else if(V.phase==='guess')r='Hidden';
+    if(p.away){r+=(r?' · ':'')+'away';b.classList.add('away')}
+    b.querySelector('.r').textContent=r;
+    if(V.phase==='result'){const d=b.querySelector('.d');d.textContent='+'+V.last[i];d.style.color=V.last[i]?'var(--ok)':'var(--mut)'}
+    if(i===me)b.classList.add('me');if(V.phase!=='lobby'&&top>0&&V.scores[i]===top)b.classList.add('lead');
+    if(canPick&&i!==pol)b.classList.add('pick');
+    if(V.phase==='result'&&i===V.guess)b.classList.add(V.ok?'caught':'wrong');
+    b.onclick=()=>{if(canPick&&i!==pol)return act({t:'guess',i});if(V.phase==='peek'&&L)peek(i)};
+    box.append(b)});
+}
+function peek(i){$('pkT').textContent=V.players[i].name;$('peekStage').innerHTML=chitHTML(V.roles[i],V.backs[i],false);
+  const c=$('peekStage').firstChild;c.onclick=()=>{c.classList.toggle('flip');play('flip')};$('peekOv').classList.add('show')}
+$('peekHide').onclick=()=>{$('peekOv').classList.remove('show');$('peekStage').innerHTML=''};
+function showWin(){const ol=$('rank');ol.innerHTML='';V.players.map((p,i)=>[p.name,V.scores[i]]).sort((a,b)=>b[1]-a[1]).forEach(([n,s],k)=>{
+  const li=document.createElement('li');const a=document.createElement('span'),b=document.createElement('b');a.textContent=(['🥇 ','🥈 ','🥉 '][k]||(k+1)+'. ')+n;b.textContent=s.toLocaleString('en-IN');li.append(a,b);ol.append(li)});
+  const host=mode!=='client';$('againBtn').style.display=host?'':'none';$('againWait').style.display=host?'none':'block';$('winOv').classList.add('show')}
+$('againBtn').onclick=()=>act({t:'again'});
+$('homeBtn').onclick=()=>{$('winOv').classList.remove('show');openStart()};
+$('menuBtn').onclick=()=>{$('err').textContent='';openStart()};
+
+/* ---------- start screen ---------- */
+function openStart(){const h=(location.hash.match(/^#([A-Za-z]{5})$/)||[])[1];
+  $('joinBox').style.display=h&&mode!=='host'?'':'none';
+  $('stT').textContent=h&&mode!=='host'?'Join room '+h.toUpperCase():'Draw your chits';
+  $('stP').textContent=h&&mode!=='host'?'Type your name and tap Join. No sign-up needed.':'4 to 6 players. Only the Police is revealed. Catch the Chor.';
+  $('startOv').classList.add('show')}
+function closeStart(){$('startOv').classList.remove('show');$('localOv').classList.remove('show')}
+$('createBtn').onclick=()=>{if(mode==='host'&&!confirmLeave())return;createRoom()};
+$('joinBtn').onclick=()=>{const h=(location.hash.match(/^#([A-Za-z]{5})$/)||[])[1];if(h)joinRoom(h.toUpperCase())};
+function confirmLeave(){return true}
+
+/* ---------- one-phone setup ---------- */
+let lNames=[],lRounds=10;
+function drawNames(){const box=$('names');box.innerHTML='';lNames.forEach((n,i)=>{const d=document.createElement('div');const inp=document.createElement('input');inp.maxLength=16;inp.value=n;inp.placeholder='Player '+(i+1);inp.setAttribute('aria-label','Player '+(i+1));inp.oninput=()=>lNames[i]=inp.value;d.append(inp);
+  if(lNames.length>4){const x=btn('✕','',()=>{lNames.splice(i,1);drawNames()});x.setAttribute('aria-label','Remove');d.append(x)}box.append(d)});
+  $('addName').style.display=lNames.length<6?'':'none';const sg=$('lRounds');sg.innerHTML='';[5,10,15].forEach(n=>sg.append(btn(n,lRounds===n?'on':'',()=>{lRounds=n;drawNames()})))}
+$('localBtn').onclick=()=>{const me=getName();if(!lNames.length)lNames=[me,'','',''];else if(me)lNames[0]=me;drawNames();$('startOv').classList.remove('show');$('localOv').classList.add('show')};
+$('addName').onclick=()=>{if(lNames.length<6){lNames.push('');drawNames()}};
+$('lBack').onclick=()=>{$('localOv').classList.remove('show');openStart()};
+$('lStart').onclick=()=>{teardown();mode='local';code='';history.replaceState(null,'',location.pathname+location.search);setTag();
+  S=fresh();S.rounds=lRounds;S.players=lNames.map((n,i)=>({cid:'p'+i,name:(n||'').trim().slice(0,16)||'Player '+(i+1)}));
+  closeStart();vidRound=-1;V=null;startGame();changed()};
+
+/* ---------- boot ---------- */
+const hashCode=(location.hash.match(/^#([A-Za-z]{5})$/)||[])[1];
+function bootJoin(h){openStart();if(getName())joinRoom(h.toUpperCase());else $('nameIn').focus()}
+window.addEventListener('hashchange',()=>{const h=(location.hash.match(/^#([A-Za-z]{5})$/)||[])[1];if(h&&mode!=='host'&&h.toUpperCase()!==code)bootJoin(h)});
+if(hashCode)bootJoin(hashCode)
+else{try{const g=JSON.parse(localStorage.getItem('rrcs-local')||'null');
+  if(g&&g.phase&&g.phase!=='lobby'&&g.phase!=='over'&&Array.isArray(g.players)&&g.players.length>=4){S=g;mode='local';if(g.phase==='result'){vidRound=g.round;S.vidDone=true}closeStart();setV(view(S,-1,true))}}catch(e){}}
+render();
+}
+</script>
+</body>
+</html>
