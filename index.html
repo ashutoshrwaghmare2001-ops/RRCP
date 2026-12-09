@@ -92,6 +92,7 @@ main{max-width:640px;margin:0 auto;padding:14px max(3vw,12px) 30px}
 .rules b{color:var(--txt)}
 </style>
   <section class="plist" id="plist" aria-label="Players"></section>
+  <div class="act" id="leaveBar" style="margin-top:16px"></div>
   <details class="rules"><summary><b>How to play</b></summary>
     <p>Everyone gets a secret chit. Only the <b>Police</b> is revealed. The Police must catch the <b>Chor</b> from all the other players. Catch him and everyone keeps their points; miss and the Police and Chor swap points. Points: Raja 1000, Rani 900, Mantri 800 (5+ players), Senapati 700 (6 players), Police 500, Chor 0. Highest total after the last round wins.</p>
     <p>Online: the person who creates the room hosts it. Keep that phone's screen on with this page open until the game ends.</p>
@@ -167,7 +168,7 @@ main{max-width:640px;margin:0 auto;padding:14px max(3vw,12px) 30px}
   <div id="vidCap"></div>
   <video id="vChor" src="chor-caught.mp4" playsinline preload="auto"></video>
   <video id="vPolice" src="police-wrong.mp4" playsinline preload="auto"></video>
-  <div class="vbtns"><button id="vidSound">🔊 Tap for sound</button><button id="vidPlay">▶ Play</button><button id="vidClose">Close</button></div>
+  <div class="vbtns"><button id="vidSkip" style="display:block;background:rgba(255,255,255,.18);color:#fff">Skip ⏭ tap 5 times</button><button id="vidSound">🔊 Tap for sound</button><button id="vidPlay">▶ Play</button><button id="vidClose">Close</button></div>
 </div>
 
 <script src="peerjs.min.js"></script>
@@ -210,11 +211,11 @@ let wake=null;async function keepAwake(){try{if(navigator.wakeLock&&!wake){wake=
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&mode&&mode!=='local')keepAwake()});
 
 /* ---------- game engine (runs on the host phone, or this phone in one-phone mode) ---------- */
-const fresh=()=>({phase:'lobby',players:[],rounds:10,round:0,roles:[],backs:[],scores:[],last:[],guess:-1,ok:false,vidDone:false});
-let mode=null,S=null,V=null,code='',vt=0;
+const fresh=()=>({phase:'lobby',players:[],rounds:10,round:0,roles:[],backs:[],scores:[],last:[],guess:-1,ok:false,vidDone:false,note:'',redo:false});
+let mode=null,S=null,V=null,code='',vt=0,awayT={};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function deal(){const n=S.players.length;S.roles=shuffle(setFor(n).slice());S.backs=shuffle([0,1,2,3,4,5]).slice(0,n);
-  S.round++;S.phase=mode==='local'?'peek':'guess';S.guess=-1;S.last=[];S.ok=false;S.vidDone=false}
+  S.round++;S.phase=mode==='local'?'peek':'guess';S.guess=-1;S.last=[];S.ok=false;S.vidDone=false;S.note=''}
 function startGame(){if(S.players.length<4)return false;S.scores=S.players.map(()=>0);S.round=0;deal();return true}
 function vidOwnerOf(s){return s.phase==='result'?(s.ok?s.roles.indexOf('chor'):s.roles.indexOf('police')):-1}
 function handle(actor,m){
@@ -230,11 +231,26 @@ function handle(actor,m){
   else if(m.t==='vidDone'&&S.phase==='result'&&(L||actor===vidOwnerOf(S))){S.vidDone=true;ch=true}
   else if(m.t==='next'&&S.phase==='result'&&S.vidDone&&(L||actor>=0)){if(S.round>=S.rounds)S.phase='over';else deal();ch=true}
   else if(m.t==='again'&&S.phase==='over'&&(L||actor===0))ch=startGame();
+  else if(m.t==='resume'&&(L||actor===0)&&S.phase==='paused'&&S.players.length>=4){resumeGame();ch=true}
+  else if(m.t==='end'&&(L||actor===0)&&S.phase!=='lobby'&&S.phase!=='over'){S.phase='over';ch=true}
+  else if(m.t==='leave'&&!L&&actor>0){removePlayer(actor,'left');return}
+  else if(m.t==='kick'&&!L&&actor===0&&Number.isInteger(m.i)&&m.i>0&&S.players[m.i]){removePlayer(m.i,'was removed');return}
   if(ch)changed();
 }
-function view(s,i,full){const pol=s.roles.indexOf('police'),live=s.phase!=='lobby',open=s.phase==='result'||s.phase==='over';
+function resumeGame(){if(S.redo)S.round--;S.redo=false;
+  while(S.scores.length<S.players.length)S.scores.push(0);
+  if(S.round>=S.rounds)S.phase='over';else deal()}
+function removePlayer(i,why){const p=S.players[i];if(!p||i===0)return;const nm=p.name,ph=S.phase;
+  S.players.splice(i,1);if(S.scores.length>i)S.scores.splice(i,1);clearTimeout(awayT[p.cid]);delete awayT[p.cid];
+  if(ph==='lobby'||ph==='over'||ph==='paused'){changed();return}
+  const done=ph==='result';
+  if(S.players.length<4){S.phase='paused';S.redo=!done;S.note=`${nm} ${why}.`;changed();return}
+  if(done){if(S.round>=S.rounds){S.phase='over';changed();return}}else S.round--;
+  deal();
+  S.note=`${nm} ${why}. Cards shuffled again, new roles for everyone.`;changed()}
+function view(s,i,full){const pol=s.roles.indexOf('police'),live=s.phase!=='lobby'&&s.phase!=='paused',open=s.phase==='result'||s.phase==='over';
   return{phase:s.phase,players:s.players.map(p=>({name:p.name,away:!!p.away})),rounds:s.rounds,round:s.round,scores:s.scores.slice(),last:s.last.slice(),
-    guess:s.guess,ok:s.ok,vidDone:s.vidDone,pol:live?pol:-1,vidOwner:vidOwnerOf(s),me:i,
+    guess:s.guess,ok:s.ok,vidDone:s.vidDone,pol:live?pol:-1,vidOwner:vidOwnerOf(s),me:i,note:s.note||'',
     roles:live?s.roles.map((r,k)=>(full||open||k===i||k===pol)?r:null):[],backs:live?s.backs.map((b,k)=>(full||k===i)?b:null):[]}}
 function changed(){if(mode==='host')broadcast();else if(mode==='local'){try{localStorage.setItem('rrcs-local',JSON.stringify(S))}catch(e){}setV(view(S,-1,true))}}
 function act(m){if(mode==='client'){if(hostConn&&hostConn.open)hostConn.send(m)}else handle(0,m)}
@@ -243,7 +259,7 @@ function act(m){if(mode==='client'){if(hostConn&&hostConn.open)hostConn.send(m)}
 let peer=null,conns=new Map(),hostConn=null,tries=0;
 function newCode(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';return Array.from({length:5},()=>L[Math.floor(Math.random()*L.length)]).join('')}
 function shareURL(){return location.href.split('#')[0]+'#'+code}
-function teardown(){try{if(peer)peer.destroy()}catch(e){}peer=null;conns=new Map();hostConn=null;clearTimeout(vt);tries=0}
+function teardown(){try{if(peer)peer.destroy()}catch(e){}peer=null;conns=new Map();hostConn=null;clearTimeout(vt);tries=0;for(const k in awayT)clearTimeout(awayT[k]);awayT={}}
 function createRoom(){
   const nm=getName();if(!nm){$('err').textContent='Type your name first so friends know who you are.';return}
   if(!window.Peer){$('err').textContent='Could not load the connection library. Check your internet and reload.';return}
@@ -255,16 +271,23 @@ function createRoom(){
   peer.on('error',e=>{if(e.type==='unavailable-id'&&mode!=='host'){createRoom();return}
     if(mode!=='host')$('err').textContent='Could not create the room ('+e.type+'). Check your internet and try again.'});
 }
-function hostData(conn,d){if(!d||typeof d!=='object')return;
+const seen=new Map();let lastHost=0;
+setInterval(()=>{const now=Date.now();
+  if(mode==='host'){for(const[conn]of conns){if(now-(seen.get(conn)||now)>12000){try{conn.close()}catch(e){}hostClose(conn)}else if(conn.open){try{conn.send({t:'hb'})}catch(e){}}}}
+  if(mode==='client'&&hostConn){if(hostConn.open){try{hostConn.send({t:'ping'})}catch(e){}}
+    if(V&&lastHost&&now-lastHost>12000){lastHost=0;try{hostConn.close()}catch(e){}retry()}}},3000);
+function hostData(conn,d){seen.set(conn,Date.now());if(!d||typeof d!=='object'||d.t==='ping')return;
   if(d.t==='hello'){const c=String(d.cid||'').slice(0,24),name=String(d.name||'').trim().slice(0,16)||'Player';if(!c)return;
     conns.set(conn,{cid:c});let i=S.players.findIndex(p=>p.cid===c);
-    if(i>=0){S.players[i].name=S.phase==='lobby'?name:S.players[i].name;S.players[i].away=false}
-    else if(S.phase==='lobby'&&S.players.length<6)S.players.push({cid:c,name});
+    if(i>=0){S.players[i].name=S.phase==='lobby'?name:S.players[i].name;S.players[i].away=false;clearTimeout(awayT[c]);delete awayT[c]}
+    else if((S.phase==='lobby'||S.phase==='paused')&&S.players.length<6){S.players.push({cid:c,name});if(S.phase==='paused')S.scores.push(0)}
     broadcast();return}
   const e=conns.get(conn);if(!e)return;handle(S.players.findIndex(p=>p.cid===e.cid),d)}
-function hostClose(conn){const e=conns.get(conn);if(!e)return;conns.delete(conn);
+function hostClose(conn){seen.delete(conn);const e=conns.get(conn);if(!e)return;conns.delete(conn);
   if([...conns.values()].some(x=>x.cid===e.cid))return;const i=S.players.findIndex(p=>p.cid===e.cid);if(i<0)return;
-  if(S.phase==='lobby')S.players.splice(i,1);else{S.players[i].away=true;if(S.phase==='result'&&i===vidOwnerOf(S))S.vidDone=true}
+  if(S.phase==='lobby')S.players.splice(i,1);
+  else{S.players[i].away=true;if(S.phase==='result'&&i===vidOwnerOf(S))S.vidDone=true;
+    const c=e.cid;clearTimeout(awayT[c]);awayT[c]=setTimeout(()=>{delete awayT[c];const k=S.players.findIndex(p=>p.cid===c);if(k>0&&S.players[k].away)removePlayer(k,'left')},20000)}
   broadcast()}
 function broadcast(){for(const[conn,e]of conns){if(conn.open){try{conn.send({t:'v',v:view(S,S.players.findIndex(p=>p.cid===e.cid),false)})}catch(x){}}}setV(view(S,0,false))}
 
@@ -280,15 +303,17 @@ function joinRoom(c){
     else if(!V)$('err').textContent='Connection problem ('+e.type+'). Check your internet and try again.'});
 }
 function connect(){if(!peer||peer.destroyed)return;hostConn=peer.connect(PREFIX+code.toLowerCase(),{reliable:true});
-  hostConn.on('open',()=>{tries=0;hostConn.send({t:'hello',cid,name:getName()});setTag('live')});
-  hostConn.on('data',d=>{if(d&&d.t==='v'&&validV(d.v)){if(!V){$('err').textContent='';closeStart()}setV(d.v)}});
+  hostConn.on('open',()=>{tries=0;lastHost=Date.now();hostConn.send({t:'hello',cid,name:getName()});setTag('live')});
+  hostConn.on('data',d=>{lastHost=Date.now();if(d&&d.t==='v'&&validV(d.v)){if(!V){$('err').textContent='';closeStart()}setV(d.v)}});
   hostConn.on('close',()=>{if(mode==='client')retry()})}
 function retry(){setTag('lost');if(++tries>12){$('sSub').textContent='Lost connection to the host. Tap Menu, then open the room link again.';return}setTimeout(connect,2500)}
-function validV(v){try{if(!v||!['lobby','peek','guess','result','over'].includes(v.phase)||!Array.isArray(v.players)||v.players.length>6)return false;
+function validV(v){try{if(!v||!['lobby','paused','peek','guess','result','over'].includes(v.phase)||!Array.isArray(v.players)||v.players.length>6)return false;
   v.players=v.players.map(p=>({name:String(p&&p.name||'Player').slice(0,16),away:!!(p&&p.away)}));const n=v.players.length;
-  if(v.phase!=='lobby'){if(!Array.isArray(v.roles)||v.roles.length!==n||v.roles.some(r=>r!==null&&!ROLE[r]))return false;
+  v.note=String(v.note||'').slice(0,120);
+  if(v.phase!=='lobby'&&v.phase!=='paused'){if(!Array.isArray(v.roles)||v.roles.length!==n||v.roles.some(r=>r!==null&&!ROLE[r]))return false;
     if(!Array.isArray(v.backs)||v.backs.length!==n||v.backs.some(b=>b!==null&&!(Number.isInteger(b)&&b>=0&&b<6)))return false;
-    if(!Array.isArray(v.scores)||v.scores.length!==n||v.scores.some(s=>typeof s!=='number'))return false}
+}
+  if(v.phase!=='lobby'&&(!Array.isArray(v.scores)||v.scores.length!==n||v.scores.some(s=>typeof s!=='number')))return false;
   if(v.phase==='result'&&(!Array.isArray(v.last)||!v.players[v.guess]))return false;
   return Number.isInteger(v.me)&&Number.isInteger(v.round)&&Number.isInteger(v.rounds)}catch(e){return false}}
 function setTag(s){if(mode==='local'||!code){$('roomTag').textContent='';return}$('roomTag').innerHTML='Room<b></b><span></span>';$('roomTag').querySelector('b').textContent=code;
@@ -309,13 +334,14 @@ function runVideo(){
   setTimeout(()=>{const v=which==='chor'?$('vChor'):$('vPolice'),o=which==='chor'?$('vPolice'):$('vChor');
     o.classList.remove('on');o.pause();v.classList.add('on');
     $('vidCap').textContent=which==='chor'?(mode==='local'?nameOf(V.roles.indexOf('chor'))+' got caught! 😭':'You got caught! 😭'):(mode==='local'?nameOf(V.pol)+' caught the wrong person! 🙀':'Wrong person, Police! 🙀');
-    ['vidSound','vidPlay','vidClose'].forEach(id=>$(id).style.display='none');$('vidOv').classList.add('show');v.currentTime=0;v.muted=false;
+    ['vidSound','vidPlay','vidClose'].forEach(id=>$(id).style.display='none');skipLeft=5;$('vidSkip').textContent='Skip ⏭ tap 5 times';$('vidOv').classList.add('show');v.currentTime=0;v.muted=false;
     v.play().catch(()=>{v.muted=true;$('vidSound').style.display='block';v.play().catch(()=>{$('vidPlay').style.display='block';$('vidClose').style.display='block'})})},900)}
 function endVideo(){['vChor','vPolice'].forEach(id=>{$(id).pause();$(id).classList.remove('on')});$('vidOv').classList.remove('show');if(V&&V.phase==='result'&&!V.vidDone)act({t:'vidDone'})}
 ['vChor','vPolice'].forEach(id=>{$(id).addEventListener('ended',endVideo);$(id).addEventListener('error',()=>{if($(id).classList.contains('on'))$('vidClose').style.display='block'})});
 $('vidSound').onclick=()=>{const v=document.querySelector('#vidOv video.on');if(v){v.muted=false;v.play().catch(()=>{})}$('vidSound').style.display='none'};
 $('vidPlay').onclick=()=>{const v=document.querySelector('#vidOv video.on');if(v){v.muted=false;v.play().then(()=>{$('vidPlay').style.display='none';$('vidClose').style.display='none'},()=>{})}};
 $('vidClose').onclick=endVideo;
+let skipLeft=5;$('vidSkip').onclick=()=>{skipLeft--;if(skipLeft<=0){endVideo();return}$('vidSkip').textContent=`Skip ⏭ tap ${skipLeft} more time${skipLeft>1?'s':''}`};
 
 /* ---------- render ---------- */
 function btn(txt,cls,fn){const b=document.createElement('button');b.className=cls;b.textContent=txt;b.onclick=fn;return b}
@@ -327,23 +353,20 @@ function render(){
   if(V.round!==lastRound){peeked=false;lastRound=V.round}
   if(V.phase==='lobby'){
     T.textContent='Waiting for players';Sb.textContent=`${V.players.length} of 6 joined · need at least 4 to start.`;
-    if(isHost){
-      const sh=document.createElement('div');sh.className='share';sh.innerHTML='<b>Send this link to your friends</b><code></code><div class="row"></div>';
-      sh.querySelector('code').textContent=shareURL();const row=sh.querySelector('.row');
-      const msg='Join my Raja Rani Chor Police game! Tap to play: '+shareURL();
-      const wa=document.createElement('a');wa.className='wa';wa.href='https://wa.me/?text='+encodeURIComponent(msg);wa.target='_blank';wa.rel='noopener';wa.textContent='Send on WhatsApp';row.append(wa);
-      const cp=btn('Copy link','sec',()=>{const done=()=>cp.textContent='Copied!';if(navigator.clipboard)navigator.clipboard.writeText(shareURL()).then(done,()=>{});});row.append(cp);
-      if(navigator.share)row.append(btn('Share…','sec',()=>navigator.share({title:'Raja Rani Chor Police',text:msg,url:shareURL()}).catch(()=>{})));
-      box.append(sh);
+    if(isHost){box.append(shareBox());
       const seg=document.createElement('div');seg.className='seg';[5,10,15].forEach(n=>seg.append(btn(n+' rounds',V.rounds===n?'on':'',()=>act({t:'rounds',n}))));box.append(seg);
       const st=btn('▶ Start game','pri',()=>act({t:'start'}));st.disabled=V.players.length<4;box.append(st);
     }else{box.append(note(`${nameOf(0)} will start the game when everyone is in. ${V.rounds} rounds.`))}
+  }else if(V.phase==='paused'){
+    T.textContent='Add one more player';Sb.textContent=(V.note?V.note+' ':'')+`Need at least 4 players to continue. ${V.players.length} playing now.`;
+    if(isHost){box.append(shareBox());const r=btn('▶ Resume game','pri',()=>act({t:'resume'}));r.disabled=V.players.length<4;box.append(r)}
+    else box.append(note(`Waiting for more players. ${nameOf(0)} will resume the game.`))
   }else if(V.phase==='over'){T.textContent='Game over';Sb.textContent='';showWin()}
   else{
     const p=V.pol;
     if(V.phase==='peek'){T.textContent=`${nameOf(p)} is the Police!`;Sb.textContent=`Round ${V.round} of ${V.rounds} · Pass the phone. Each player taps their name to see their chit.`}
     else if(V.phase==='guess'){T.textContent=(!L&&me===p)?'You are the Police!':`${nameOf(p)} is the Police!`;
-      Sb.textContent=`Round ${V.round} of ${V.rounds} · `+((L||me===p)?'Police, tap who you think is the Chor.':`Waiting for ${nameOf(p)} to catch the Chor…`)}
+      Sb.textContent=(V.note?V.note+' ':'')+`Round ${V.round} of ${V.rounds} · `+((L||me===p)?'Police, tap who you think is the Chor.':`Waiting for ${nameOf(p)} to catch the Chor…`)}
     else{const c=V.roles.indexOf('chor');T.textContent=V.ok?'Chor pakda gaya!':'Chor bach gaya!';
       Sb.textContent=V.ok?`${nameOf(p)} caught ${nameOf(c)}! Everyone keeps their points.`:`${nameOf(V.guess)} was the ${ROLE[V.roles[V.guess]].en}. The Chor was ${nameOf(c)}, so Police and Chor swap points.`}
     if(!L&&me>=0){stage.innerHTML=chitHTML(V.roles[me],V.backs[me],peeked);const ch=stage.firstChild;ch.onclick=()=>{peeked=!peeked;play('flip');ch.classList.toggle('flip',peeked)}}
@@ -355,7 +378,22 @@ function render(){
       if(!V.vidDone)box.append(note(!L&&!myVideo(V)?`Waiting for ${nameOf(V.vidOwner)}'s video to finish…`:'Waiting for the video to finish…'))}
   }
   renderPlayers();if(V.phase!=='over')$('winOv').classList.remove('show');
+  const lb=$('leaveBar');lb.innerHTML='';
+  if(isHost&&V.phase!=='lobby'&&V.phase!=='over')lb.append(btn('End game for everyone','sec',()=>{if(confirm('End the game now and show final scores?'))act({t:'end'})}));
+  if(L&&V.phase!=='over')lb.append(btn('End game','sec',()=>{if(confirm('End the game now and show final scores?'))act({t:'end'})}));
+  if(mode==='client'&&me>=0&&V.phase!=='over')lb.append(btn('Leave game','sec',leaveGame));
+  if(isHost&&V.players.some(p=>p.away))lb.append(note('Tap an "away" player to remove them now. Otherwise they are removed automatically after about 30 seconds.'));
 }
+function shareBox(){const sh=document.createElement('div');sh.className='share';sh.innerHTML='<b>Send this link to your friends</b><code></code><div class="row"></div>';
+  sh.querySelector('code').textContent=shareURL();const row=sh.querySelector('.row');
+  const msg='Join my Raja Rani Chor Police game! Tap to play: '+shareURL();
+  const wa=document.createElement('a');wa.className='wa';wa.href='https://wa.me/?text='+encodeURIComponent(msg);wa.target='_blank';wa.rel='noopener';wa.textContent='Send on WhatsApp';row.append(wa);
+  const cp=btn('Copy link','sec',()=>{if(navigator.clipboard)navigator.clipboard.writeText(shareURL()).then(()=>cp.textContent='Copied!',()=>{})});row.append(cp);
+  if(navigator.share)row.append(btn('Share…','sec',()=>navigator.share({title:'Raja Rani Chor Police',text:msg,url:shareURL()}).catch(()=>{})));
+  return sh}
+function leaveGame(){if(!confirm('Leave the game? Your score will be removed.'))return;
+  try{if(hostConn&&hostConn.open)hostConn.send({t:'leave'})}catch(e){}
+  setTimeout(()=>{mode=null;teardown();V=null;code='';history.replaceState(null,'',location.pathname+location.search);setTag();render();openStart()},300)}
 function renderPlayers(){
   const box=$('plist');box.innerHTML='';const me=V.me,L=mode==='local',pol=V.pol;
   const top=V.scores.length?Math.max(...V.scores):0,canPick=V.phase==='guess'&&(L||me===pol);
@@ -364,7 +402,7 @@ function renderPlayers(){
     b.querySelector('.n').textContent=p.name+(i===me?' (you)':'')+(i===0&&!L&&V.phase==='lobby'?' · host':'');
     b.querySelector('.s').textContent=V.phase==='lobby'?'':(V.scores[i]||0).toLocaleString('en-IN');
     let r='';
-    if(V.phase==='lobby')r='Joined ✓';
+    if(V.phase==='lobby'||V.phase==='paused')r='Joined ✓';
     else if(V.phase!=='over'&&i===pol){r='Police 🚓';b.classList.add('pol')}
     else if(V.phase==='result')r=ROLE[V.roles[i]].en;
     else if(V.phase==='peek')r='Tap to see your chit';
@@ -375,7 +413,8 @@ function renderPlayers(){
     if(i===me)b.classList.add('me');if(V.phase!=='lobby'&&top>0&&V.scores[i]===top)b.classList.add('lead');
     if(canPick&&i!==pol)b.classList.add('pick');
     if(V.phase==='result'&&i===V.guess)b.classList.add(V.ok?'caught':'wrong');
-    b.onclick=()=>{if(canPick&&i!==pol)return act({t:'guess',i});if(V.phase==='peek'&&L)peek(i)};
+    b.onclick=()=>{if(canPick&&i!==pol)return act({t:'guess',i});if(V.phase==='peek'&&L)return peek(i);
+      if(mode==='host'&&p.away&&i>0&&confirm('Remove '+p.name+' from the game?'))act({t:'kick',i})};
     box.append(b)});
 }
 function peek(i){$('pkT').textContent=V.players[i].name;$('peekStage').innerHTML=chitHTML(V.roles[i],V.backs[i],false);
